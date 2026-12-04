@@ -2,8 +2,6 @@ const state = {
   type: 'url',
   customLogoDataUri: '',
   lastSvg: '',
-  bioShortUrl: '',
-  baseUrl: window.location.origin,
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -15,6 +13,14 @@ function debounce(fn, ms = 180) {
     clearTimeout(t);
     t = setTimeout(() => fn(...args), ms);
   };
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 function buildPayloadText() {
@@ -99,8 +105,6 @@ function buildPayloadText() {
       const lng = $('#geo-lng').value.trim();
       return lat && lng ? `geo:${lat},${lng}` : '';
     }
-    case 'bio':
-      return state.bioShortUrl || `${state.baseUrl}/p/demo`;
     case 'text':
       return $('#txt-content').value;
     default:
@@ -128,7 +132,7 @@ function getDesignOptions() {
   };
 }
 
-async function updatePreview() {
+function updatePreview() {
   const text = buildPayloadText();
   const stage = $('#qr-stage');
   if (!text.trim()) {
@@ -137,116 +141,68 @@ async function updatePreview() {
   }
 
   try {
-    const res = await fetch('/api/qr', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, format: 'json', ...getDesignOptions() }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Failed to render QR');
+    const opts = getDesignOptions();
+    const svg = window.QrClient.renderQrSvg(text, opts);
+    const contrast = window.QrClient.checkContrast(opts.fgColor, opts.bgColor);
 
-    state.lastSvg = data.svg;
-    stage.innerHTML = data.svg;
+    state.lastSvg = svg;
+    stage.innerHTML = svg;
 
     const badge = $('#contrast-badge');
     const warn = $('#contrast-warning');
-    if (data.contrast?.ratio) {
-      badge.textContent = `Contrast ${data.contrast.ratio}:1 (${data.contrast.level})`;
-      badge.className = `badge ${data.contrast.level === 'Poor' ? 'warn' : 'ok'}`;
+    if (contrast?.ratio) {
+      badge.textContent = `Contrast ${contrast.ratio}:1 (${contrast.level})`;
+      badge.className = `badge ${contrast.level === 'Poor' ? 'warn' : 'ok'}`;
     } else {
       badge.textContent = 'Contrast: Transparent';
       badge.className = 'badge warn';
     }
 
-    if (data.contrast?.warning) {
-      warn.textContent = data.contrast.warning;
+    if (contrast?.warning) {
+      warn.textContent = contrast.warning;
       warn.classList.remove('hidden');
     } else {
       warn.classList.add('hidden');
     }
   } catch (err) {
-    stage.innerHTML = `<span class="muted">${err.message}</span>`;
+    stage.innerHTML = `<span class="muted">${escapeHtml(err.message)}</span>`;
   }
 }
 
 const debouncedPreview = debounce(updatePreview, 160);
 
-async function downloadFormat(format) {
-  const text = buildPayloadText();
-  if (!text.trim()) return;
-  const res = await fetch('/api/qr', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      text,
-      format,
-      download: true,
-      title: $('#dyn-title').value.trim() || 'QR Code',
-      ...getDesignOptions(),
-    }),
-  });
-  if (!res.ok) return alert('Export failed');
-  const blob = await res.blob();
+function triggerBlobDownload(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `qr-code.${format}`;
+  a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
 }
 
-// Dynamic QR & Analytics
-async function loadDynamicAndAnalytics() {
-  const [dynRes, anaRes] = await Promise.all([
-    fetch('/api/dynamic'),
-    fetch('/api/analytics'),
-  ]);
-  const { codes } = await dynRes.json();
-  const analytics = await anaRes.json();
+async function downloadFormat(format) {
+  const text = buildPayloadText();
+  if (!text.trim()) return;
+  const opts = getDesignOptions();
 
-  $('#stat-codes').textContent = analytics.totalCodes;
-  $('#stat-scans').textContent = analytics.totalScans;
-  $('#stat-device').textContent = analytics.byDevice[0]?.label || '—';
-  $('#stat-os').textContent = analytics.byOs[0]?.label || '—';
-
-  const tbody = $('#dynamic-table-body');
-  tbody.innerHTML = codes.length
-    ? codes.map((c) => `
-      <tr>
-        <td><strong>${escapeHtml(c.title)}</strong></td>
-        <td><a href="/r/${encodeURIComponent(c.slug)}" target="_blank">/r/${escapeHtml(c.slug)}</a></td>
-        <td><input class="inline-url" data-id="${c.id}" type="url" value="${escapeHtml(c.target_url)}" style="min-width:220px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;" /></td>
-        <td><strong>${c.scan_count}</strong></td>
-        <td><span class="badge ${c.is_active ? 'ok' : 'warn'}">${c.is_active ? 'Active' : 'Paused'}</span></td>
-        <td class="inline-row">
-          <button class="btn sm primary" data-action="save-url" data-id="${c.id}">Save URL</button>
-          <button class="btn sm ghost" data-action="toggle" data-id="${c.id}" data-active="${c.is_active}">${c.is_active ? 'Pause' : 'Resume'}</button>
-          <button class="btn sm danger" data-action="delete" data-id="${c.id}">Delete</button>
-        </td>
-      </tr>
-    `).join('')
-    : '<tr><td colspan="6" class="muted">No dynamic QR codes yet. Enable "Dynamic" in the Studio tab to create one.</td></tr>';
-
-  const scansBody = $('#scans-table-body');
-  scansBody.innerHTML = analytics.recentScans.length
-    ? analytics.recentScans.map((s) => `
-      <tr>
-        <td>${escapeHtml(s.scanned_at)}</td>
-        <td>${escapeHtml(s.title)} (<code>/r/${escapeHtml(s.slug)}</code>)</td>
-        <td>${escapeHtml(s.device_type)}</td>
-        <td>${escapeHtml(s.os)}</td>
-        <td>${escapeHtml(s.browser)}</td>
-      </tr>
-    `).join('')
-    : '<tr><td colspan="5" class="muted">No scans recorded yet.</td></tr>';
-}
-
-function escapeHtml(str) {
-  return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  try {
+    if (format === 'svg') {
+      const svg = window.QrClient.renderQrSvg(text, opts);
+      triggerBlobDownload(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), 'qr-code.svg');
+      return;
+    }
+    if (format === 'png' || format === 'jpg') {
+      const blob = await window.QrClient.renderQrRasterBlob(text, opts, format);
+      triggerBlobDownload(blob, `qr-code.${format}`);
+      return;
+    }
+    if (format === 'pdf') {
+      const blob = await window.QrClient.renderQrPdfBlob(text, { ...opts, title: 'QR Code' });
+      triggerBlobDownload(blob, 'qr-code.pdf');
+    }
+  } catch (err) {
+    alert(err.message || 'Export failed');
+  }
 }
 
 // Presets (localStorage)
@@ -264,6 +220,8 @@ function applyTheme(opts) {
   if (opts.bgColor && opts.bgColor !== 'transparent') {
     $('#opt-bg').value = opts.bgColor;
     $('#opt-bg-trans').checked = false;
+  } else if (opts.bgColor === 'transparent') {
+    $('#opt-bg-trans').checked = true;
   }
   if (opts.useGradient !== undefined) $('#opt-grad').checked = opts.useGradient;
   if (opts.dotStyle) $('#opt-dot').value = opts.dotStyle;
@@ -274,54 +232,13 @@ function applyTheme(opts) {
   debouncedPreview();
 }
 
-// Event wiring
-async function init() {
-  const cfg = await fetch('/api/config').then((r) => r.json());
-  state.baseUrl = cfg.baseUrl || window.location.origin;
-  $('#url-target').value = cfg.defaultUrl || 'https://example.com';
+function init() {
+  $('#url-target').value = 'https://example.com';
 
   // Phone mockup preview toggle
   $('#phone-toggle-btn').addEventListener('click', () => {
     const on = $('#qr-stage').classList.toggle('phone-mockup');
     $('#phone-toggle-btn').textContent = on ? 'QR Only' : 'Phone Mockup';
-  });
-
-  // Publish Link-in-Bio page
-  $('#create-bio-btn').addEventListener('click', async () => {
-    const links = $('#bio-links').value
-      .split('\n')
-      .map((l) => l.trim())
-      .filter(Boolean)
-      .map((line) => {
-        const [label, ...rest] = line.split(',');
-        return { label: label.trim(), url: rest.join(',').trim() };
-      })
-      .filter((l) => l.label && l.url);
-
-    const res = await fetch('/api/bio', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        title: $('#bio-title').value.trim() || 'My Links',
-        subtitle: $('#bio-sub').value.trim(),
-        accentColor: $('#bio-accent').value,
-        links,
-        options: getDesignOptions(),
-      }),
-    });
-    const data = await res.json();
-    const msg = $('#bio-created-msg');
-    if (!res.ok) {
-      msg.className = 'alert warn';
-      msg.textContent = data.error || 'Failed to publish bio page';
-      msg.classList.remove('hidden');
-      return;
-    }
-    state.bioShortUrl = data.shortUrl;
-    msg.className = 'alert success';
-    msg.innerHTML = `Published! <a href="${data.pageUrl}" target="_blank">Preview Page</a> · Tracked QR: <a href="${data.shortUrl}" target="_blank">${data.shortUrl}</a>`;
-    msg.classList.remove('hidden');
-    updatePreview();
   });
 
   // Top nav
@@ -331,7 +248,6 @@ async function init() {
       $$('.view').forEach((v) => v.classList.remove('active'));
       btn.classList.add('active');
       $(`#view-${btn.dataset.view}`).classList.add('active');
-      if (btn.dataset.view === 'dynamic') loadDynamicAndAnalytics();
     });
   });
 
@@ -355,13 +271,6 @@ async function init() {
       tab.classList.add('active');
       $(`.design-pane[data-dpane="${tab.dataset.dtab}"]`).classList.add('active');
     });
-  });
-
-  // Dynamic mode toggle
-  $('#dynamic-mode').addEventListener('change', (e) => {
-    const on = e.target.checked;
-    $('#dynamic-fields').classList.toggle('hidden', !on);
-    $('#dynamic-save-bar').classList.toggle('hidden', !on);
   });
 
   // Logo upload & clear
@@ -437,61 +346,8 @@ async function init() {
     if (list[idx]) applyTheme(list[idx].options);
   });
 
-  // Create Dynamic QR
-  $('#create-dynamic-btn').addEventListener('click', async () => {
-    const targetUrl = buildPayloadText();
-    const res = await fetch('/api/dynamic', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        title: $('#dyn-title').value.trim() || 'Dynamic QR',
-        slug: $('#dyn-slug').value.trim(),
-        targetUrl,
-        options: getDesignOptions(),
-      }),
-    });
-    const data = await res.json();
-    const msg = $('#dynamic-created-msg');
-    if (!res.ok) {
-      msg.className = 'alert warn';
-      msg.textContent = data.error || 'Could not create dynamic code';
-      msg.classList.remove('hidden');
-      return;
-    }
-    msg.className = 'alert success';
-    msg.innerHTML = `Created! Short URL: <a href="${data.shortUrl}" target="_blank">${data.shortUrl}</a> (QR updated to short URL)`;
-    msg.classList.remove('hidden');
-    $('#url-target').value = data.shortUrl;
-    updatePreview();
-  });
-
-  // Dynamic table actions
-  $('#refresh-dynamic-btn').addEventListener('click', loadDynamicAndAnalytics);
-  $('#dynamic-table-body').addEventListener('click', async (e) => {
-    const { action, id, active } = e.target.dataset;
-    if (!action || !id) return;
-
-    if (action === 'save-url') {
-      const input = $(`.inline-url[data-id="${id}"]`);
-      await fetch(`/api/dynamic/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ targetUrl: input.value.trim() }),
-      });
-    } else if (action === 'toggle') {
-      await fetch(`/api/dynamic/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ isActive: active !== 'true' }),
-      });
-    } else if (action === 'delete') {
-      await fetch(`/api/dynamic/${id}`, { method: 'DELETE' });
-    }
-    loadDynamicAndAnalytics();
-  });
-
-  // Batch generator
-  $('#run-batch-btn').addEventListener('click', async () => {
+  // Batch generator (client-side)
+  $('#run-batch-btn').addEventListener('click', () => {
     const lines = $('#batch-input').value.split('\n').map((l) => l.trim()).filter(Boolean);
     const grid = $('#batch-grid');
     grid.innerHTML = '';
@@ -501,32 +357,22 @@ async function init() {
       const parts = line.split(',');
       const label = parts.length > 1 ? parts[0].trim() : line;
       const text = parts.length > 1 ? parts.slice(1).join(',').trim() : line;
-      const res = await fetch('/api/qr', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, format: 'json', ...opts }),
-      });
-      const data = await res.json();
+      let svg = '';
+      try {
+        svg = window.QrClient.renderQrSvg(text, opts);
+      } catch {
+        continue;
+      }
       const card = document.createElement('div');
       card.className = 'batch-card';
       card.innerHTML = `
-        ${data.svg || ''}
+        ${svg}
         <div class="title">${escapeHtml(label)}</div>
         <button class="btn sm primary">Download PNG</button>
       `;
       card.querySelector('button').addEventListener('click', async () => {
-        const pngRes = await fetch('/api/qr', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, format: 'png', download: true, ...opts }),
-        });
-        const blob = await pngRes.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${label.replace(/[^a-z0-9_-]/gi, '_')}.png`;
-        a.click();
-        URL.revokeObjectURL(url);
+        const blob = await window.QrClient.renderQrRasterBlob(text, opts, 'png');
+        triggerBlobDownload(blob, `${label.replace(/[^a-z0-9_-]/gi, '_')}.png`);
       });
       grid.appendChild(card);
     }

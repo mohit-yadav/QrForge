@@ -3,8 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QrForge — Self-Hosted QR Workbench</title>
-  <link rel="stylesheet" href="/styles.css" />
+  <title>QrForge — Free Static QR Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Optional Site Traffic Analytics (Owner Aggregate Only):
+       Uncomment and paste your token from Cloudflare Web Analytics (free) or Umami/Plausible:
+       <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "YOUR_CF_TOKEN"}'></script>
+  -->
 </head>
 <body>
   <header class="topbar">
@@ -20,14 +24,12 @@
         </span>
         <div>
           <strong>QrForge</strong>
-          <span class="brand-sub">Permanent Static &amp; Dynamic QR Workbench</span>
+          <span class="brand-sub">Free, Private, Browser-Only QR Studio</span>
         </div>
       </div>
       <nav class="nav-tabs" role="tablist">
         <button class="nav-tab active" data-view="studio">Studio</button>
-        <button class="nav-tab" data-view="dynamic">Dynamic &amp; Analytics</button>
         <button class="nav-tab" data-view="batch">Batch Generator</button>
-        <button class="nav-tab" data-view="api">API</button>
       </nav>
     </div>
   </header>
@@ -39,12 +41,6 @@
         <div class="panel controls-panel">
           <div class="section-header">
             <h2>1. Content &amp; Type</h2>
-            <div class="mode-switch">
-              <label class="pill-toggle">
-                <input type="checkbox" id="dynamic-mode" />
-                <span>Dynamic (Trackable &amp; Editable)</span>
-              </label>
-            </div>
           </div>
 
           <div class="type-pills" id="type-pills">
@@ -57,22 +53,7 @@
             <button class="type-pill" data-type="event">Event</button>
             <button class="type-pill" data-type="upi">UPI Pay</button>
             <button class="type-pill" data-type="geo">Location</button>
-            <button class="type-pill" data-type="bio">Link-in-Bio</button>
             <button class="type-pill" data-type="text">Text</button>
-          </div>
-
-          <!-- Dynamic metadata row -->
-          <div id="dynamic-fields" class="sub-box hidden">
-            <div class="grid-2">
-              <div class="field">
-                <label for="dyn-title">Campaign / Code Title</label>
-                <input id="dyn-title" type="text" placeholder="e.g. Product Launch 2026" />
-              </div>
-              <div class="field">
-                <label for="dyn-slug">Custom Short Slug (optional)</label>
-                <input id="dyn-slug" type="text" placeholder="e.g. launch-2026" />
-              </div>
-            </div>
           </div>
 
           <!-- Type-specific forms -->
@@ -180,20 +161,6 @@
                 <div class="field"><label for="geo-lat">Latitude</label><input id="geo-lat" type="text" placeholder="19.0760" /></div>
                 <div class="field"><label for="geo-lng">Longitude</label><input id="geo-lng" type="text" placeholder="72.8777" /></div>
               </div>
-            </div>
-
-            <div class="type-form" data-form="bio">
-              <div class="grid-2">
-                <div class="field"><label for="bio-title">Page Title</label><input id="bio-title" type="text" placeholder="My Brand" /></div>
-                <div class="field"><label for="bio-accent">Accent Color</label><input id="bio-accent" type="color" value="#2563eb" /></div>
-              </div>
-              <div class="field"><label for="bio-sub">Subtitle</label><input id="bio-sub" type="text" placeholder="Policies, Resources &amp; Contact" /></div>
-              <div class="field">
-                <label for="bio-links">Links (one per line: <code>Label, URL</code>)</label>
-                <textarea id="bio-links" rows="3" placeholder="Documentation, https://example.com/docs&#10;Website, https://example.com"></textarea>
-              </div>
-              <button id="create-bio-btn" type="button" class="btn primary">Publish Bio Page &amp; Link QR</button>
-              <div id="bio-created-msg" class="alert success hidden" style="margin-top:0.6rem;"></div>
             </div>
 
             <div class="type-form" data-form="text">
@@ -361,11 +328,6 @@
             <div class="spinner">Rendering...</div>
           </div>
 
-          <div id="dynamic-save-bar" class="hidden">
-            <button id="create-dynamic-btn" class="btn primary full">Create &amp; Save Dynamic QR Code</button>
-            <div id="dynamic-created-msg" class="alert success hidden"></div>
-          </div>
-
           <div class="export-box">
             <div class="field">
               <label for="export-size">Raster Export Resolution</label>
@@ -388,56 +350,6 @@
       </div>
     </section>
 
-    <!-- DYNAMIC & ANALYTICS VIEW -->
-    <section id="view-dynamic" class="view">
-      <div class="stats-row" id="analytics-stats">
-        <div class="stat-card"><span class="stat-label">Dynamic Codes</span><strong id="stat-codes">0</strong></div>
-        <div class="stat-card"><span class="stat-label">Total Scans</span><strong id="stat-scans">0</strong></div>
-        <div class="stat-card"><span class="stat-label">Top Device</span><strong id="stat-device">—</strong></div>
-        <div class="stat-card"><span class="stat-label">Top OS</span><strong id="stat-os">—</strong></div>
-      </div>
-
-      <div class="panel">
-        <div class="section-header">
-          <h2>Dynamic QR Codes</h2>
-          <button id="refresh-dynamic-btn" class="btn secondary">Refresh</button>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Title</th>
-                <th>Short Link</th>
-                <th>Destination URL</th>
-                <th>Scans</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="dynamic-table-body"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="panel">
-        <h2>Recent Scan Activity</h2>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Time (UTC)</th>
-                <th>QR Code</th>
-                <th>Device</th>
-                <th>OS</th>
-                <th>Browser</th>
-              </tr>
-            </thead>
-            <tbody id="scans-table-body"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
     <!-- BATCH GENERATOR VIEW -->
     <section id="view-batch" class="view">
       <div class="panel">
@@ -451,23 +363,11 @@
       </div>
     </section>
 
-    <!-- API DOCS VIEW -->
-    <section id="view-api" class="view">
-      <div class="panel prose">
-        <h2>Production REST API</h2>
-        <p>Integrate QR generation and dynamic link management directly into your services:</p>
-        <ul>
-          <li><code>POST /api/qr</code> — Generate <code>svg</code>, <code>png</code>, <code>jpg</code>, <code>pdf</code>, or <code>json</code> (SVG + contrast check).</li>
-          <li><code>GET /api/qr?text=...&amp;format=png&amp;size=1024</code> — Quick GET generation.</li>
-          <li><code>GET /api/dynamic</code> / <code>POST /api/dynamic</code> / <code>PATCH /api/dynamic/:id</code> — Manage dynamic QR codes.</li>
-          <li><code>GET /r/:slug</code> — Redirect &amp; record scan analytics.</li>
-          <li><code>GET /api/analytics</code> — Retrieve aggregated scan metrics.</li>
-          <li><code>GET /health</code> — Service health check.</li>
-        </ul>
-      </div>
-    </section>
   </main>
 
-  <script src="/app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script src="qrClient.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
