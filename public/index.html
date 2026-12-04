@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QrForge — Self-Hosted QR Workbench</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="2" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2.2"/>
+            <rect x="14" y="2" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2.2"/>
+            <rect x="2" y="14" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2.2"/>
+            <circle cx="18" cy="18" r="3" fill="#f59e0b"/>
+          </svg>
+        </span>
+        <div>
+          <strong>QrForge</strong>
+          <span class="brand-sub">Permanent Static &amp; Dynamic QR Workbench</span>
+        </div>
+      </div>
+      <nav class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-view="studio">Studio</button>
+        <button class="nav-tab" data-view="dynamic">Dynamic &amp; Analytics</button>
+        <button class="nav-tab" data-view="batch">Batch Generator</button>
+        <button class="nav-tab" data-view="api">API</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- STUDIO VIEW -->
+    <section id="view-studio" class="view active">
+      <div class="studio-grid">
+        <div class="panel controls-panel">
+          <div class="section-header">
+            <h2>1. Content &amp; Type</h2>
+            <div class="mode-switch">
+              <label class="pill-toggle">
+                <input type="checkbox" id="dynamic-mode" />
+                <span>Dynamic (Trackable &amp; Editable)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="type-pills" id="type-pills">
+            <button class="type-pill active" data-type="url">URL</button>
+            <button class="type-pill" data-type="wifi">WiFi</button>
+            <button class="type-pill" data-type="vcard">vCard</button>
+            <button class="type-pill" data-type="email">Email</button>
+            <button class="type-pill" data-type="sms">SMS</button>
+            <button class="type-pill" data-type="whatsapp">WhatsApp</button>
+            <button class="type-pill" data-type="event">Event</button>
+            <button class="type-pill" data-type="upi">UPI Pay</button>
+            <button class="type-pill" data-type="geo">Location</button>
+            <button class="type-pill" data-type="bio">Link-in-Bio</button>
+            <button class="type-pill" data-type="text">Text</button>
+          </div>
+
+          <!-- Dynamic metadata row -->
+          <div id="dynamic-fields" class="sub-box hidden">
+            <div class="grid-2">
+              <div class="field">
+                <label for="dyn-title">Campaign / Code Title</label>
+                <input id="dyn-title" type="text" placeholder="e.g. Product Launch 2026" />
+              </div>
+              <div class="field">
+                <label for="dyn-slug">Custom Short Slug (optional)</label>
+                <input id="dyn-slug" type="text" placeholder="e.g. launch-2026" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Type-specific forms -->
+          <div id="type-forms">
+            <div class="type-form active" data-form="url">
+              <div class="field">
+                <label for="url-target">Destination URL</label>
+                <input id="url-target" type="url" placeholder="https://example.com" />
+              </div>
+              <details class="utm-details">
+                <summary>+ UTM Campaign Builder (optional)</summary>
+                <div class="grid-3">
+                  <div class="field">
+                    <label for="utm-source">Source</label>
+                    <input id="utm-source" type="text" placeholder="print" />
+                  </div>
+                  <div class="field">
+                    <label for="utm-medium">Medium</label>
+                    <input id="utm-medium" type="text" placeholder="qr" />
+                  </div>
+                  <div class="field">
+                    <label for="utm-campaign">Campaign</label>
+                    <input id="utm-campaign" type="text" placeholder="policy_2026" />
+                  </div>
+                </div>
+              </details>
+            </div>
+
+            <div class="type-form" data-form="wifi">
+              <div class="grid-2">
+                <div class="field">
+                  <label for="wifi-ssid">Network Name (SSID)</label>
+                  <input id="wifi-ssid" type="text" placeholder="Office-Guest" />
+                </div>
+                <div class="field">
+                  <label for="wifi-enc">Encryption</label>
+                  <select id="wifi-enc">
+                    <option value="WPA">WPA / WPA2 / WPA3</option>
+                    <option value="WEP">WEP</option>
+                    <option value="nopass">None (Open)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="wifi-pass">Password</label>
+                  <input id="wifi-pass" type="text" placeholder="SecretPassword" />
+                </div>
+                <div class="field checkbox-field">
+                  <label><input id="wifi-hidden" type="checkbox" /> Hidden Network</label>
+                </div>
+              </div>
+            </div>
+
+            <div class="type-form" data-form="vcard">
+              <div class="grid-2">
+                <div class="field"><label for="vc-first">First Name</label><input id="vc-first" type="text" placeholder="Aarav" /></div>
+                <div class="field"><label for="vc-last">Last Name</label><input id="vc-last" type="text" placeholder="Sharma" /></div>
+                <div class="field"><label for="vc-org">Company</label><input id="vc-org" type="text" placeholder="Acme Corp" /></div>
+                <div class="field"><label for="vc-title">Job Title</label><input id="vc-title" type="text" placeholder="People Ops" /></div>
+                <div class="field"><label for="vc-phone">Phone</label><input id="vc-phone" type="tel" placeholder="+91 98765 43210" /></div>
+                <div class="field"><label for="vc-email">Email</label><input id="vc-email" type="email" placeholder="hello@example.com" /></div>
+              </div>
+              <div class="field"><label for="vc-url">Website</label><input id="vc-url" type="url" placeholder="https://example.com" /></div>
+            </div>
+
+            <div class="type-form" data-form="email">
+              <div class="field"><label for="em-to">Recipient Email</label><input id="em-to" type="email" placeholder="hr@example.com" /></div>
+              <div class="field"><label for="em-sub">Subject</label><input id="em-sub" type="text" placeholder="Policy Inquiry" /></div>
+              <div class="field"><label for="em-body">Message</label><textarea id="em-body" rows="2" placeholder="Hi team..."></textarea></div>
+            </div>
+
+            <div class="type-form" data-form="sms">
+              <div class="field"><label for="sms-phone">Phone Number</label><input id="sms-phone" type="tel" placeholder="+919876543210" /></div>
+              <div class="field"><label for="sms-msg">Message</label><textarea id="sms-msg" rows="2" placeholder="Hello!"></textarea></div>
+            </div>
+
+            <div class="type-form" data-form="whatsapp">
+              <div class="field"><label for="wa-phone">WhatsApp Number (with country code)</label><input id="wa-phone" type="tel" placeholder="919876543210" /></div>
+              <div class="field"><label for="wa-msg">Pre-filled Message</label><textarea id="wa-msg" rows="2" placeholder="Hi, I scanned your QR code!"></textarea></div>
+            </div>
+
+            <div class="type-form" data-form="event">
+              <div class="field"><label for="ev-title">Event Title</label><input id="ev-title" type="text" placeholder="Annual Meetup" /></div>
+              <div class="grid-2">
+                <div class="field"><label for="ev-start">Start</label><input id="ev-start" type="datetime-local" /></div>
+                <div class="field"><label for="ev-end">End</label><input id="ev-end" type="datetime-local" /></div>
+              </div>
+              <div class="field"><label for="ev-loc">Location</label><input id="ev-loc" type="text" placeholder="Conference Room A / Zoom" /></div>
+            </div>
+
+            <div class="type-form" data-form="upi">
+              <div class="grid-2">
+                <div class="field"><label for="upi-pa">UPI ID (VPA)</label><input id="upi-pa" type="text" placeholder="merchant@upi" /></div>
+                <div class="field"><label for="upi-pn">Payee Name</label><input id="upi-pn" type="text" placeholder="Acme Store" /></div>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label for="upi-am">Amount (INR, optional)</label><input id="upi-am" type="text" placeholder="500.00" /></div>
+                <div class="field"><label for="upi-tn">Note (optional)</label><input id="upi-tn" type="text" placeholder="Invoice #104" /></div>
+              </div>
+            </div>
+
+            <div class="type-form" data-form="geo">
+              <div class="grid-2">
+                <div class="field"><label for="geo-lat">Latitude</label><input id="geo-lat" type="text" placeholder="19.0760" /></div>
+                <div class="field"><label for="geo-lng">Longitude</label><input id="geo-lng" type="text" placeholder="72.8777" /></div>
+              </div>
+            </div>
+
+            <div class="type-form" data-form="bio">
+              <div class="grid-2">
+                <div class="field"><label for="bio-title">Page Title</label><input id="bio-title" type="text" placeholder="My Brand" /></div>
+                <div class="field"><label for="bio-accent">Accent Color</label><input id="bio-accent" type="color" value="#2563eb" /></div>
+              </div>
+              <div class="field"><label for="bio-sub">Subtitle</label><input id="bio-sub" type="text" placeholder="Policies, Resources &amp; Contact" /></div>
+              <div class="field">
+                <label for="bio-links">Links (one per line: <code>Label, URL</code>)</label>
+                <textarea id="bio-links" rows="3" placeholder="Documentation, https://example.com/docs&#10;Website, https://example.com"></textarea>
+              </div>
+              <button id="create-bio-btn" type="button" class="btn primary">Publish Bio Page &amp; Link QR</button>
+              <div id="bio-created-msg" class="alert success hidden" style="margin-top:0.6rem;"></div>
+            </div>
+
+            <div class="type-form" data-form="text">
+              <div class="field"><label for="txt-content">Plain Text</label><textarea id="txt-content" rows="3" placeholder="Enter any text..."></textarea></div>
+            </div>
+          </div>
+
+          <hr class="divider" />
+
+          <div class="section-header">
+            <h2>2. Design &amp; Craft</h2>
+            <div class="quick-themes">
+              <button class="theme-chip" data-theme="ink">Ink &amp; Paper</button>
+              <button class="theme-chip" data-theme="forest">Forest Teal</button>
+              <button class="theme-chip" data-theme="amber">Terracotta</button>
+            </div>
+          </div>
+
+          <div class="sub-tabs" id="design-tabs">
+            <button class="sub-tab active" data-dtab="shapes">Shapes</button>
+            <button class="sub-tab" data-dtab="colors">Colors</button>
+            <button class="sub-tab" data-dtab="logo">Logo</button>
+            <button class="sub-tab" data-dtab="frame">Frame &amp; CTA</button>
+            <button class="sub-tab" data-dtab="presets">Presets</button>
+          </div>
+
+          <div class="design-pane active" data-dpane="shapes">
+            <div class="grid-3">
+              <div class="field">
+                <label for="opt-dot">Dot Style</label>
+                <select id="opt-dot">
+                  <option value="square">Square</option>
+                  <option value="rounded">Rounded</option>
+                  <option value="dots">Dots (Circle)</option>
+                  <option value="diamond">Diamond</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="opt-eye">Corner Eye Style</label>
+                <select id="opt-eye">
+                  <option value="square">Square</option>
+                  <option value="rounded">Rounded</option>
+                  <option value="circle">Circle</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="opt-ecl">Error Correction</label>
+                <select id="opt-ecl">
+                  <option value="H" selected>H (30% - Best for Logo)</option>
+                  <option value="Q">Q (25%)</option>
+                  <option value="M">M (15%)</option>
+                  <option value="L">L (7%)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="design-pane" data-dpane="colors">
+            <div class="grid-3">
+              <div class="field">
+                <label for="opt-fg">Foreground</label>
+                <input id="opt-fg" type="color" value="#0f172a" />
+              </div>
+              <div class="field">
+                <label for="opt-bg">Background</label>
+                <input id="opt-bg" type="color" value="#ffffff" />
+              </div>
+              <div class="field checkbox-field">
+                <label><input id="opt-bg-trans" type="checkbox" /> Transparent BG</label>
+              </div>
+            </div>
+            <div class="grid-3">
+              <div class="field checkbox-field">
+                <label><input id="opt-grad" type="checkbox" /> Gradient Foreground</label>
+              </div>
+              <div class="field">
+                <label for="opt-fg2">Gradient End</label>
+                <input id="opt-fg2" type="color" value="#2563eb" />
+              </div>
+              <div class="field">
+                <label for="opt-eye-color">Eye Color (Optional)</label>
+                <div class="inline-row">
+                  <input id="opt-eye-custom" type="checkbox" title="Override eye color" />
+                  <input id="opt-eye-color" type="color" value="#0f172a" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="design-pane" data-dpane="logo">
+            <div class="grid-2">
+              <div class="field">
+                <label for="opt-logo-file">Upload Your Logo (SVG, PNG, JPG)</label>
+                <input id="opt-logo-file" type="file" accept="image/*" />
+              </div>
+              <div class="field">
+                <label for="opt-logo-pos">Logo Position</label>
+                <select id="opt-logo-pos">
+                  <option value="center" selected>Center</option>
+                  <option value="top-center">Top Center</option>
+                  <option value="bottom-center">Bottom Center</option>
+                  <option value="left-center">Left Center</option>
+                  <option value="right-center">Right Center</option>
+                  <option value="bottom-right">Bottom Right</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-2" style="align-items:center;">
+              <div class="field">
+                <label for="opt-logo-size">Logo Size (<span id="logo-size-val">22</span>%)</label>
+                <input id="opt-logo-size" type="range" min="12" max="28" value="22" />
+              </div>
+              <div class="field" style="padding-top:1rem;">
+                <button id="clear-logo-btn" type="button" class="btn ghost sm hidden">Remove Logo</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="design-pane" data-dpane="frame">
+            <div class="grid-3">
+              <div class="field">
+                <label for="opt-frame">Frame Style</label>
+                <select id="opt-frame">
+                  <option value="none">None</option>
+                  <option value="banner-bottom">Bottom Banner</option>
+                  <option value="banner-top">Top Banner</option>
+                  <option value="badge">Bordered Badge</option>
+                  <option value="bubble-bottom">Speech Bubble</option>
+                  <option value="polaroid">Polaroid Card</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="opt-frame-text">CTA Text</label>
+                <input id="opt-frame-text" type="text" value="SCAN ME" maxlength="28" />
+              </div>
+              <div class="field">
+                <label for="opt-frame-color">Frame Color</label>
+                <input id="opt-frame-color" type="color" value="#0f172a" />
+              </div>
+            </div>
+          </div>
+
+          <div class="design-pane" data-dpane="presets">
+            <div class="inline-row">
+              <input id="preset-name" type="text" placeholder="Preset name (e.g. Brand Dark)" />
+              <button id="save-preset-btn" class="btn secondary">Save Current Style</button>
+            </div>
+            <div id="saved-presets-list" class="preset-list"></div>
+          </div>
+        </div>
+
+        <!-- PREVIEW PANEL -->
+        <aside class="panel preview-panel">
+          <div class="preview-header">
+            <h3>Live Preview</h3>
+            <div class="inline-row">
+              <button id="phone-toggle-btn" type="button" class="btn sm ghost">Phone Mockup</button>
+              <span id="contrast-badge" class="badge ok">Contrast: Checking...</span>
+            </div>
+          </div>
+
+          <div id="contrast-warning" class="alert warn hidden"></div>
+
+          <div class="qr-stage" id="qr-stage">
+            <div class="spinner">Rendering...</div>
+          </div>
+
+          <div id="dynamic-save-bar" class="hidden">
+            <button id="create-dynamic-btn" class="btn primary full">Create &amp; Save Dynamic QR Code</button>
+            <div id="dynamic-created-msg" class="alert success hidden"></div>
+          </div>
+
+          <div class="export-box">
+            <div class="field">
+              <label for="export-size">Raster Export Resolution</label>
+              <select id="export-size">
+                <option value="512">512 × 512 px (Web)</option>
+                <option value="1024" selected>1024 × 1024 px (Standard)</option>
+                <option value="2048">2048 × 2048 px (High-Res)</option>
+                <option value="4096">4096 × 4096 px (Print)</option>
+              </select>
+            </div>
+            <div class="export-buttons">
+              <button class="btn primary" data-export="png">PNG</button>
+              <button class="btn primary" data-export="svg">SVG</button>
+              <button class="btn secondary" data-export="jpg">JPG</button>
+              <button class="btn secondary" data-export="pdf">PDF</button>
+              <button id="copy-svg-btn" class="btn ghost">Copy SVG</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- DYNAMIC & ANALYTICS VIEW -->
+    <section id="view-dynamic" class="view">
+      <div class="stats-row" id="analytics-stats">
+        <div class="stat-card"><span class="stat-label">Dynamic Codes</span><strong id="stat-codes">0</strong></div>
+        <div class="stat-card"><span class="stat-label">Total Scans</span><strong id="stat-scans">0</strong></div>
+        <div class="stat-card"><span class="stat-label">Top Device</span><strong id="stat-device">—</strong></div>
+        <div class="stat-card"><span class="stat-label">Top OS</span><strong id="stat-os">—</strong></div>
+      </div>
+
+      <div class="panel">
+        <div class="section-header">
+          <h2>Dynamic QR Codes</h2>
+          <button id="refresh-dynamic-btn" class="btn secondary">Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Short Link</th>
+                <th>Destination URL</th>
+                <th>Scans</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="dynamic-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Recent Scan Activity</h2>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Time (UTC)</th>
+                <th>QR Code</th>
+                <th>Device</th>
+                <th>OS</th>
+                <th>Browser</th>
+              </tr>
+            </thead>
+            <tbody id="scans-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- BATCH GENERATOR VIEW -->
+    <section id="view-batch" class="view">
+      <div class="panel">
+        <h2>Batch QR Code Generator</h2>
+        <p class="muted">Enter one entry per line as <code>Label, URL</code> or just a URL. Uses your current Studio design.</p>
+        <textarea id="batch-input" rows="5" placeholder="Brochure, https://example.com/brochure.pdf&#10;Website, https://example.com"></textarea>
+        <div class="actions-row">
+          <button id="run-batch-btn" class="btn primary">Generate Batch</button>
+        </div>
+        <div id="batch-grid" class="batch-grid"></div>
+      </div>
+    </section>
+
+    <!-- API DOCS VIEW -->
+    <section id="view-api" class="view">
+      <div class="panel prose">
+        <h2>Production REST API</h2>
+        <p>Integrate QR generation and dynamic link management directly into your services:</p>
+        <ul>
+          <li><code>POST /api/qr</code> — Generate <code>svg</code>, <code>png</code>, <code>jpg</code>, <code>pdf</code>, or <code>json</code> (SVG + contrast check).</li>
+          <li><code>GET /api/qr?text=...&amp;format=png&amp;size=1024</code> — Quick GET generation.</li>
+          <li><code>GET /api/dynamic</code> / <code>POST /api/dynamic</code> / <code>PATCH /api/dynamic/:id</code> — Manage dynamic QR codes.</li>
+          <li><code>GET /r/:slug</code> — Redirect &amp; record scan analytics.</li>
+          <li><code>GET /api/analytics</code> — Retrieve aggregated scan metrics.</li>
+          <li><code>GET /health</code> — Service health check.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
