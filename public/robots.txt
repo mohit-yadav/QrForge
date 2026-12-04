@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://qrforge-app.github.io/qrforge-studio-/sitemap.xml
+Sitemap: https://qrforge-app.github.io/studio/sitemap.xml
