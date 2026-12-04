@@ -95,7 +95,7 @@
     if (!text || !String(text).trim()) {
       throw new Error('QR content cannot be empty.');
     }
-    if (!global.QRCode || typeof global.QRCode.create !== 'function') {
+    if (typeof global.qrcode !== 'function') {
       throw new Error('QR library failed to load. Please check your internet connection.');
     }
 
@@ -118,13 +118,12 @@
       frameColor = '#0f172a',
     } = options;
 
-    const qr = global.QRCode.create(String(text), {
-      errorCorrectionLevel: ['L', 'M', 'Q', 'H'].includes(errorCorrectionLevel)
-        ? errorCorrectionLevel
-        : 'H',
-    });
+    const ecl = ['L', 'M', 'Q', 'H'].includes(errorCorrectionLevel) ? errorCorrectionLevel : 'H';
+    const qr = global.qrcode(0, ecl);
+    qr.addData(String(text));
+    qr.make();
 
-    const moduleCount = qr.modules.size;
+    const moduleCount = qr.getModuleCount();
     const qrSize = moduleCount + margin * 2;
     const safeFg = escapeXml(fgColor);
     const safeFg2 = escapeXml(fgColor2);
@@ -151,7 +150,7 @@
     const dots = [];
     for (let r = 0; r < moduleCount; r++) {
       for (let c = 0; c < moduleCount; c++) {
-        if (!qr.modules.get(r, c)) continue;
+        if (!qr.isDark(r, c)) continue;
         if (isInFinderPattern(r, c, moduleCount)) continue;
         dots.push(renderDot(c + margin, r + margin, dotStyle));
       }
